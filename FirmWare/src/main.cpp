@@ -6,12 +6,12 @@
 #include "server.h"
 #include "freertos/FreeRTOS.h"
 
-#define LED 2  // LED intégrée pour debug visuel
+#define LED 2  // Status LED
 
 float previousAcc = 0;
 float currentAcc = 0;
 
-// Tâche de clignotement LED (utilisée pour confirmer que le système tourne)
+// Blinking task for system monitoring
 void blinker(void*) {
   pinMode(LED, OUTPUT);
   while (true) {
@@ -22,40 +22,57 @@ void blinker(void*) {
   }
 }
 
-// Fonction d'initialisation principale
+void blinker_fast(void*) {
+  pinMode(LED, OUTPUT);
+  while (true) {
+    digitalWrite(LED, HIGH);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    digitalWrite(LED, LOW);
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
+}
+
+// Init ESP
 void setup() {
+  // Fast blinking during startup
+  TaskHandle_t fastBlinkHandle = NULL;
+  xTaskCreate(blinker_fast, "BlinkerStartup", 1024, NULL, 1, fastBlinkHandle);
+
   Serial.begin(115200);
-  delay(5000);  // Pour laisser le temps d'ouvrir le moniteur série
+  delay(5000);  // Give time to open serial port
 
   Serial.println("Boot ESP32...");
 
-  // Tâche clignotante de debug
-  xTaskCreate(blinker, "Blinker", 1024, NULL, 1, NULL);
-  Serial.println("Tâche Blinker OK");
-
-  // Création d'un point d'accès Wi-Fi local
+  // Create access point
   WiFi.softAP(ssid, password);
-  Serial.println("Point d'accès Wi-Fi créé !");
-  Serial.println("Adresse IP : " + WiFi.softAPIP().toString());
+  Serial.println("Access point created!");
+  Serial.println("IP adress: " + WiFi.softAPIP().toString());
 
-  // Initialisation du capteur ICM42688 via SPI
-  Serial.println("Initialisation ICM...");
+  // Initialize sensor ICM42688 via SPI
+  Serial.println("Initialize ICM...");
   setupICM();
   Serial.println("IMU OK");
 
-  // Initialisation du serveur SPIFFS et WebSocket
-  Serial.println("Setup Serveur...");
+  // Initialize server SPIFFS and WebSocket
+  Serial.println("Setup Server...");
   setupServer();
-  Serial.println("Serveur OK");
+  Serial.println("Server OK");
 
-  // Tâches FreeRTOS : capteur, communication, Web
+  // FreeRTOS tasks: capteur, communication, Web
   xTaskCreatePinnedToCore(sensorValues, "SensorValues", 4096, NULL, 1, NULL, 1);
   xTaskCreatePinnedToCore(broadcastSensorData, "BroadcastData", 8192, NULL, 1, NULL, 0);
   xTaskCreatePinnedToCore(handleRoot, "HandleRoot", 4096, NULL, 1, NULL, 0);
 
-  Serial.println("Setup terminé !");
+  Serial.println("Setup done!");
+
+  // Task normal blink
+  vTaskSuspend(fastBlinkHandle);
+  xTaskCreate(blinker, "Blinker", 1024, NULL, 1, NULL);
+  Serial.println("Task Blinker OK");
+
 }
 
 void loop() {
-  vTaskDelay(pdMS_TO_TICKS(100));  // Laisse le système tourner sans bloquer
+  vTaskDelay(pdMS_TO_TICKS(100));  // Let the system run
 }
+

@@ -3,23 +3,23 @@
 #include <Arduino.h>
 #include <ICM42688.h>
 
-// Fonction d'initialisation du capteur
+// Initialize IMU sensor
 void setupICM();
 
-// Fonction de debug pour afficher les valeurs capteurs
+// Debug function
 void print_Acc_XYZ();
 
-// Tâche FreeRTOS : lecture des valeurs capteur + estimation
+// FreeRTOS task : read sensor and estimate angles
 void sensorValues(void*);
 
-// Fonctions de calibration
+// Calibration functions
 void calibrateGyro();
 void calibrateAcc();
-;
 
 struct SensorData {
-    float ax, ay, az;
-    float gyrox, gyroy, gyroz;
-    float theta, thetaDot, thetaDotDot;
+  float ax, ay, az;
+  float gyrox, gyroy, gyroz;
+  float theta, thetaDot, thetaDotDot;
 };
 void getSensorData(SensorData* data);
+

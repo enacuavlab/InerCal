@@ -1,6 +1,6 @@
 let isRunning = false;
 let ws = null;
-let isCalibrating = false; // Indicateur pour savoir si la calibration est en cours
+let isCalibrating = false;
 
 let axData = [];
 let ayData = [];
@@ -23,22 +23,21 @@ let chronoOffset = 0;
 function startData() {
   if (!isRunning) {
     isRunning = true;
-    startTime = Date.now(); // <-- démarre le chrono
+    startTime = Date.now(); // <-- start chrono
     dataBuffer = [];
 
     ws = new WebSocket("ws://" + window.location.hostname + ":81/");
 
-    document.getElementById("calibrateButton").disabled = true;
+    document.getElementById("calibrateButtonAccel").disabled = true;
 
     ws.onopen = () => {
-      console.log("Connexion WebSocket ouverte");
+      console.log("WebSocket opened");
       ws.send("start");
     };
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      dataBuffer.push(data);  // 🔹 Ajoute à la liste
-      
+      dataBuffer.push(data);
 
       document.getElementById("accX").textContent = data.ax.toFixed(2);
       document.getElementById("accY").textContent = data.ay.toFixed(2);
@@ -50,11 +49,9 @@ function startData() {
       document.getElementById("ThetaDot").textContent = data.thetaDot.toFixed(2);
       document.getElementById("ThetaDotDot").textContent = data.thetaDotDot.toFixed(2);
 
-      // Temps écoulé = chronoOffset (temps cumulé avant) + temps depuis le dernier start
       const elapsedTime = chronoOffset + (Date.now() - startTime) / 1000;
       document.getElementById("chrono").textContent = elapsedTime.toFixed(1) + " s";
 
-      // Ajout des données
       timeLabels.push(elapsedTime);
       axData.push(data.ax);
       ayData.push(data.ay);
@@ -80,9 +77,9 @@ function startData() {
     };
 
     ws.onclose = () => {
-      console.log("Connexion WebSocket fermée");
+      console.log("WebSocket closed");
       isRunning = false;
-      document.getElementById("calibrateButton").disabled = false;
+      document.getElementById("calibrateButtonAccel").disabled = false;
     };
   }
 }
@@ -98,8 +95,8 @@ function stopData() {
       isRunning = false;
 
       chronoOffset += (Date.now() - startTime) / 1000;
-      console.log("Arrêt des données");
-    }, 300); // 300 ms de marge pour laisser le dernier message arriver
+      console.log("Stop data");
+    }, 300); // 300 ms to wait for last message
   }
 }
 
@@ -129,18 +126,19 @@ function resetData() {
     timeLabels = [];
     dataBuffer = [];
 
-    chronoOffset = 0;  // <-- remet bien le compteur à zéro
+    chronoOffset = 0;
     drawGraph();
   }
 }
 
 function downloadData() {
   if (dataBuffer.length === 0) {
-    alert("Aucune donnée à sauvegarder !");
+    alert("No data to save");
     return;
   }
 
-  // Récupération des paramètres physiques
+  // get physical parameters
+  const desc = document.getElementById("desc").value;
   const m = parseFloat(document.getElementById("m").value);
   const g = parseFloat(document.getElementById("g").value);
   const D = parseFloat(document.getElementById("D").value);
@@ -148,7 +146,7 @@ function downloadData() {
   const fs = parseFloat(document.getElementById("fs").value);
 
   const exportObject = {
-    parametres: { m, g, D, h, fs },
+    parametres: { desc, m, g, D, h, fs },
     donnees: dataBuffer
   };
 
@@ -158,7 +156,7 @@ function downloadData() {
   const timestamp = new Date().toISOString().replace(/[:.]/g, "_");
 
   link.href = url;
-  link.download = "mesure_" + timestamp + ".json";
+  link.download = "inercal_data_" + timestamp + ".json";
   link.click();
 
   URL.revokeObjectURL(url);
@@ -166,48 +164,48 @@ function downloadData() {
 
 
 function calibrateAcc() {
-  isCalibrating = true;  // Marquer que la calibration est en cours
-  document.getElementById("calibrateButton").disabled = true; // Désactiver le bouton de calibration pendant la calibration
+  isCalibrating = true;  // Calibration started
+  document.getElementById("calibrateButtonAccel").disabled = true; // Disable button during calibration
   
-  fetch('/calibrate')
+  fetch('/calibrate_accel')
     .then(response => {
       if (response.ok) {
-        alert("Accelerometre calibré !");
-        document.getElementById("calibrateButton").disabled = false;  // Réactiver le bouton après la calibration
-        isCalibrating = false; // Marquer la fin de la calibration
+        alert("Accelerometer calibrated !");
+        document.getElementById("calibrateButtonAccel").disabled = false; // Activate after calibration
+        isCalibrating = false;
       } else {
-        alert("Erreur lors de la calibration.");
-        document.getElementById("calibrateButton").disabled = false;  // Réactiver le bouton en cas d'erreur
-        isCalibrating = false; // Marquer la fin de la calibration
+        alert("Error during calibration.");
+        document.getElementById("calibrateButtonAccel").disabled = false; // Activate in case of error
+        isCalibrating = false;
       }
     })
     .catch(error => {
-      console.error("Erreur réseau :", error);
-      document.getElementById("calibrateButton").disabled = false;  // Réactiver le bouton en cas d'erreur
-      isCalibrating = false; // Marquer la fin de la calibration
+      console.error("Network error :", error);
+      document.getElementById("calibrateButtonAccel").disabled = false; // Activate  in case of error
+      isCalibrating = false;
     });
 }
 
 function calibrateGyro() {
-  isCalibrating = true;  // Marquer que la calibration est en cours
-  document.getElementById("calibrateButton2").disabled = true; // Désactiver le bouton de calibration pendant la calibration
+  isCalibrating = true;  // Calibration started
+  document.getElementById("calibrateButtonGyro").disabled = true; // Disable button during calibration
   
-  fetch('/calibrate2')
+  fetch('/calibrate_gyro')
     .then(response => {
       if (response.ok) {
-        alert("Gyroscope calibré !");
-        document.getElementById("calibrateButton2").disabled = false;  // Réactiver le bouton après la calibration
-        isCalibrating = false; // Marquer la fin de la calibration
+        alert("Gyrometer calibrated !");
+        document.getElementById("calibrateButtonGyro").disabled = false; // Activate after calibration
+        isCalibrating = false;
       } else {
-        alert("Erreur lors de la calibration.");
-        document.getElementById("calibrateButton2").disabled = false;  // Réactiver le bouton en cas d'erreur
-        isCalibrating = false; // Marquer la fin de la calibration
+        alert("Error during calibration.");
+        document.getElementById("calibrateButtonGyro").disabled = false; // Activate in case of error
+        isCalibrating = false;
       }
     })
     .catch(error => {
       console.error("Erreur réseau :", error);
-      document.getElementById("calibrateButton2").disabled = false;  // Réactiver le bouton en cas d'erreur
-      isCalibrating = false; // Marquer la fin de la calibration
+      document.getElementById("calibrateButtonGyro").disabled = false; // Activate in case of error
+      isCalibrating = false;
     });
 }
 
@@ -219,18 +217,18 @@ function drawGraph() {
   const centerY = height / 2;
   const scale = 2;
 
-  // Fond dégradé
+  // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
   gradient.addColorStop(0, "#f0f8ff");
   gradient.addColorStop(1, "#ffffff");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
-  // Calcul du temps total
+  // Compute total time
   const duration = timeLabels[timeLabels.length - 1] - timeLabels[0] || 1;
   const stepX = duration > 0 ? width / duration : 1;
 
-  // Repères verticaux (temps)
+  // Vertical time marks
   ctx.strokeStyle = "#e0e0e0";
   ctx.lineWidth = 1;
   for (let i = 0; i < timeLabels.length; i++) {
@@ -241,7 +239,7 @@ function drawGraph() {
     ctx.stroke();
   }
 
-  // Axe horizontal
+  // Horizontal axis
   ctx.strokeStyle = "#000000";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -249,7 +247,7 @@ function drawGraph() {
   ctx.lineTo(width, centerY);
   ctx.stroke();
 
-  // Fonction pour dessiner la courbe
+  // Curve drawing function
   function drawCurve(data, color) {
     const len = Math.min(data.length, timeLabels.length);
     if (len < 2) return;
@@ -270,22 +268,21 @@ function drawGraph() {
     ctx.stroke();
   }
 
-  // Dessiner les courbes pour X, Y, Z
-  drawCurve(thetaDotData, "#32CD32");      // Vert pour theta
+  drawCurve(thetaDotData, "#32CD32");
 
 }
 
-
-// Gestion du clic sur le bouton de calibration
-document.getElementById("calibrateButton2").addEventListener("click", () => {
+// On click event (gyro calibration)
+document.getElementById("calibrateButtonGyro").addEventListener("click", () => {
   if (!isRunning && !isCalibrating) {
     calibrateGyro();
   } else {
     alert("Impossible de calibrer pendant la mesure.");
   }
 });
-// Gestion du clic sur le bouton de calibration
-document.getElementById("calibrateButton").addEventListener("click", () => {
+
+// On click event (accel calibration)
+document.getElementById("calibrateButtonAccel").addEventListener("click", () => {
   if (!isRunning && !isCalibrating) {
     calibrateAcc();
   } else {
@@ -293,23 +290,24 @@ document.getElementById("calibrateButton").addEventListener("click", () => {
   }
 });
 
-// Initialise la connexion WebSocket dès le chargement de la page
+// Initialize WebSocket when loading page
 const socket = new WebSocket("ws://192.168.4.2:8766/"); 
 
 socket.onopen = function () {
-  console.log("WebSocket connecté !");
+  console.log("WebSocket connected!");
 };
 
 socket.onerror = function (error) {
-  console.error("Erreur WebSocket :", error);
+  console.error("WebSocket error:", error);
 };
 
 socket.onmessage = function (event) {
-  console.log("Message reçu du serveur :", event.data);
+  console.log("Message received from server:", event.data);
 };
 
-// Fonction appelée quand on clique sur "Envoyer les paramètres"
+// Function called when click on "Send parameters"
 function sendUserParams() {
+  const desc = parseFloat(document.getElementById("desc").value);
   const m = parseFloat(document.getElementById("m").value);
   const g = parseFloat(document.getElementById("g").value);
   const D = parseFloat(document.getElementById("D").value);
@@ -317,12 +315,13 @@ function sendUserParams() {
   const fs = parseFloat(document.getElementById("fs").value);
 
   if (isNaN(m) || isNaN(g) || isNaN(D) || isNaN(h) || isNaN(fs)) {
-    alert("Veuillez remplir tous les champs correctement.");
+    alert("Please fill all required parameters.");
     return;
   }
 
   const paramMessage = {
     type: "config",
+    desc: desc,
     m: m,
     g: g,
     D: D,
@@ -330,6 +329,7 @@ function sendUserParams() {
     fs: fs
   };
 
-  console.log("Envoi des paramètres :", paramMessage);
+  console.log("Sending parameters:", paramMessage);
   socket.send(JSON.stringify(paramMessage));
 }
+

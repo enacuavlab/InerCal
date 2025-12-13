@@ -5,18 +5,16 @@
 #include <ArduinoJson.h>
 #include "icm42688.h"
 
-// Déclarations externes
-
 WebServer server(80);
 WebSocketsServer webSocket(81);
 
 static volatile bool acquisitionActive = false;
 
-// --- Fichiers SPIFFS disponibles (debug utile) ---
+// --- Available SPIFFS files (debug) ---
 void listSPIFFSFiles() {
   File root = SPIFFS.open("/");
   if (!root) {
-    Serial.println("Erreur de lecture du répertoire");
+    Serial.println("Error reading directory");
     return;
   }
   root.rewindDirectory();
@@ -28,7 +26,7 @@ void listSPIFFSFiles() {
   }
 }
 
-// --- Routes fichiers statiques (HTML, CSS, JS) ---
+// --- Static files (HTML, CSS, JS) ---
 void setupStaticRoutes() {
   server.on("/", HTTP_GET, []() {
     File file = SPIFFS.open("/index.html", "r");
@@ -52,62 +50,62 @@ void setupStaticRoutes() {
   });
 }
 
-// --- Routes de commandes (start/stop/calibrations) ---
+// --- Commands (start/stop/calibrations) ---
 void setupCommandRoutes() {
   server.on("/start", HTTP_GET, []() {
     acquisitionActive = true;
-    server.send(200, "text/plain", "Acquisition démarrée !");
+    server.send(200, "text/plain", "Acquisition started!");
   });
 
   server.on("/stop", HTTP_GET, []() {
     acquisitionActive = false;
-    server.send(200, "text/plain", "Acquisition arrêtée !");
+    server.send(200, "text/plain", "Acquisition stoped!");
   });
 
-  server.on("/calibrate", HTTP_GET, []() {
+  server.on("/calibrate_accel", HTTP_GET, []() {
     if (!acquisitionActive) {
       calibrateAcc();
-      server.send(200, "text/plain", "Acc calibré !");
+      server.send(200, "text/plain", "Accelerometer calibrated!");
     } else {
-      server.send(400, "text/plain", "Arrête l'acquisition avant calibration.");
+      server.send(400, "text/plain", "Stoping acc acquisition before calibration.");
     }
   });
 
-  server.on("/calibrate2", HTTP_GET, []() {
+  server.on("/calibrate_gyro", HTTP_GET, []() {
     if (!acquisitionActive) {
       calibrateGyro();
-      server.send(200, "text/plain", "Gyro calibré !");
+      server.send(200, "text/plain", "Gyrometer calibrated!");
     } else {
-      server.send(400, "text/plain", "Arrête l'acquisition avant calibration.");
+      server.send(400, "text/plain", "Stoping gyro acquisition before calibration.");
     }
   });
 }
 
-// --- Gestion des WebSockets ---
+// --- WebSockets ---
 void setupWebSocketEvents() {
   webSocket.onEvent([](uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
     String message = String((char*)payload);
 
     switch (type) {
       case WStype_CONNECTED:
-        Serial.printf("[WebSocket] Client %u connecté\n", num);
-        webSocket.sendTXT(num, "Bienvenue sur le serveur WebSocket !");
+        Serial.printf("[WebSocket] Client %u connected\n", num);
+        webSocket.sendTXT(num, "Welcome on WebSocket server!");
         break;
 
       case WStype_DISCONNECTED:
-        Serial.printf("[WebSocket] Client %u déconnecté\n", num);
+        Serial.printf("[WebSocket] Client %u disconnected\n", num);
         break;
 
       case WStype_TEXT:
-        Serial.printf("[WebSocket] Message reçu de %u: %s\n", num, payload);
+        Serial.printf("[WebSocket] Message received from %u: %s\n", num, payload);
         if (message == "start") {
           acquisitionActive = true;
-          webSocket.sendTXT(num, "Acquisition démarrée !");
+          webSocket.sendTXT(num, "Acquisition started!");
         } else if (message == "stop") {
           acquisitionActive = false;
-          webSocket.sendTXT(num, "Acquisition arrêtée !");
+          webSocket.sendTXT(num, "Acquisition stoped!");
         } else {
-          webSocket.sendTXT(num, "Commande inconnue !");
+          webSocket.sendTXT(num, "Unknown command!");
         }
         break;
 
@@ -117,10 +115,10 @@ void setupWebSocketEvents() {
   });
 }
 
-// --- Setup complet du serveur SPIFFS + WebSocket ---
+// --- Setup SPIFFS + WebSocket servers ---
 void setupServer() {
   if (!SPIFFS.begin(true)) {
-    Serial.println("Erreur lors du montage SPIFFS");
+    Serial.println("Error while mounting SPIFFS");
     return;
   }
   server.begin();
@@ -131,7 +129,7 @@ void setupServer() {
   webSocket.begin();
 }
 
-// --- Tâche qui gère les clients Web ---
+// --- Task managing web clients ---
 void handleRoot(void*) {
   while (true) {
     server.handleClient();
@@ -140,7 +138,7 @@ void handleRoot(void*) {
   }
 }
 
-// --- Tâche qui diffuse les données capteurs ---
+// --- Task broadcasting sensor data ---
 void broadcastSensorData(void*) {
   int messageCount = 0;
   unsigned long acquisitionStartTime = 0;
@@ -152,10 +150,10 @@ void broadcastSensorData(void*) {
   while (true) {
     if (acquisitionActive) {
       if (!wasActive) {
-        // Démarrage d’une nouvelle session
+        // Start new session
         acquisitionStartTime = millis();
         messageCount = 0;
-        lastWakeTime = xTaskGetTickCount();  // initialisé AU DÉBUT de l’acquisition
+        lastWakeTime = xTaskGetTickCount();  // initialized at the start of acquisition
         wasActive = true;
       }
 
@@ -178,28 +176,29 @@ void broadcastSensorData(void*) {
       serializeJson(jsonDoc, jsonString);
 
       if (jsonString.indexOf("theta") < 0 || jsonString.indexOf("ax") < 0) {
-        Serial.println("Erreur de sérialisation WebSocket !");
+        Serial.println("WebSocket serialization error!");
       } else {
         webSocket.broadcastTXT(jsonString);
         messageCount++;
 
         if (messageCount % 100 == 0) {
-          Serial.printf("%d messages envoyés\n", messageCount);
+          Serial.printf("%d messages sent\n", messageCount);
         }
       }
 
-      vTaskDelayUntil(&lastWakeTime, period);  // synchronisation stricte 40 Hz
+      vTaskDelayUntil(&lastWakeTime, period);  // synchronize at 40 Hz
 
     } else {
       if (wasActive) {
         unsigned long duration = millis() - acquisitionStartTime;
         float seconds = duration / 1000.0;
-        Serial.printf("Acquisition arrêtée. Durée : %.2f s — Total envoyé : %d messages\n",
+        Serial.printf("Acquisition stoped. Duration : %.2f s — Total sent : %d messages\n",
                       seconds, messageCount);
         wasActive = false;
       }
 
-      vTaskDelay(pdMS_TO_TICKS(200));  // attend tranquillement si désactivé
+      vTaskDelay(pdMS_TO_TICKS(200));  // wait if not active
     }
   }
 }
+

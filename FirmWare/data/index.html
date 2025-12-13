@@ -2,54 +2,45 @@
 <html lang="fr"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Affichage des données du capteur</title>
+  <title>Inertia Calculator</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="container">
-    <h1>Visualisation des Données du Balancier</h1>
-    
+    <h1>View bifilar pendulum data</h1>
     <div id="data">
-      <h2>Données en temps réel</h2>
-      <p><strong>Accélération X:</strong> <span id="accX">-</span> g</p>
-      <p><strong>Accélération Y:</strong> <span id="accY">-</span> g</p>
-      <p><strong>Accélération Z:</strong> <span id="accZ">-</span> g</p>
-      <p><strong>Gyroscope X:</strong> <span id="GyroX">-</span>°/s</p>
-      <p><strong>Gyroscope Y:</strong> <span id="GyroY">-</span>°/s</p>
-      <p><strong>Gyroscope Z:</strong> <span id="GyroZ">-</span>°/s</p>
-      <p><strong>Theta :</strong> <span id="Theta">-</span>°</p>
-      <p><strong>ThetaDot :</strong> <span id="ThetaDot">-</span>°/s</p>
-      <p><strong>ThetaDotDot :</strong> <span id="ThetaDotDot">-</span>°/s</p>
-      <p>Temps écoulé : <span id="chrono">0.0 s</span></p>
-
+      <h2>Real-time data</h2>
+      <p><strong>Acceleration X:</strong> <span id="accX">-</span> g</p>
+      <p><strong>Acceleration Y:</strong> <span id="accY">-</span> g</p>
+      <p><strong>Acceleration Z:</strong> <span id="accZ">-</span> g</p>
+      <p><strong>Gyrometer X:</strong> <span id="GyroX">-</span>°/s</p>
+      <p><strong>Gyrometer Y:</strong> <span id="GyroY">-</span>°/s</p>
+      <p><strong>Gyrometer Z:</strong> <span id="GyroZ">-</span>°/s</p>
+      <p><strong>Theta:</strong> <span id="Theta">-</span>°</p>
+      <p><strong>ThetaDot:</strong> <span id="ThetaDot">-</span>°/s</p>
+      <p><strong>ThetaDotDot:</strong> <span id="ThetaDotDot">-</span>°/s</p>
+      <p>Elapsed time:<span id="chrono">0.0 s</span></p>
     </div>
-
     <div id="graph-container">
       <canvas id="accGraph" height="300" width500=""></canvas>
     </div>
-
     <div class="control">
-      <button onclick="startData()">Démarrer</button>
-      <button onclick="stopData()">Arrêter</button>
+      <button onclick="startData()">Start</button>
+      <button onclick="stopData()">Stop</button>
       <button onclick="resetData()">Reset</button>
-      <button id="calibrateButton">Calibrer l'accelerometre</button>
-      <button id="calibrateButton2">Calibrer le Gyroscope</button>
+      <button id="calibrateButtonAccel">Calibrate accelerometer</button>
+      <button id="calibrateButtonGyro">Calibrate gyrometer</button>
       <button onclick="downloadData()">Télécharger les données</button>
     </div>
     <div>
-      <h2>Paramètres physiques</h2>
-      <input id="m" placeholder="Masse (kg)" type="number" step="0.001"><br>
-      <input id="g" placeholder="Gravité (m/s²)" type="number" step="0.01" value="9.81"><br>
-      <input id="D" placeholder="Demi-distance D (m)" type="number" step="0.001"><br>
-      <input id="h" placeholder="Hauteur h (m)" type="number" step="0.01"><br>
-      <input id="fs" placeholder="Fréquence fs (Hz)" type="number" step="1"><br>
-      
-
+      <h2>Parameters</h2>
+      <input id="desc" placeholder="Description" type="text"><br>
+      <input id="m" placeholder="Mass (kg)" type="number" step="0.001"><br>
+      <input id="g" placeholder="Gravity (m/s²)" type="number" step="0.01" value="9.81"><br>
+      <input id="D" placeholder="Wire separation (m)" type="number" step="0.001"><br>
+      <input id="h" placeholder="Wire length (m)" type="number" step="0.01"><br>
+      <input id="fs" placeholder="Frequency fs (Hz)" type="number" step="1" value="100"><br>
     </div>
-
   </div>
-
   <script src="/script.js"></script>
-
-
 </body></html>

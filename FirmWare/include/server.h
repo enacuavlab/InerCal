@@ -3,11 +3,11 @@
 #include <WebServer.h>
 #include <WebSocketsServer.h>
 
-// Initialisation des routes + SPIFFS
+// Initialize server + SPIFFS
 void setupServer();
 
-// Tâche FreeRTOS : gestion des connexions client
+// FreeRTOS task : client connection management
 void handleRoot(void*);
 
-// Tâche FreeRTOS : diffusion des données en temps réel
+// FreeRTOS task : real-time data streaming
 void broadcastSensorData(void*);
